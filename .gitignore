@@ -1,0 +1,12 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+playwright/.auth/
+screenshots/
+
+# Pliki środowiskowe z sekretami
+.env.local
+.env.ci
+
+# Tylko .env.local i .env.ci są lokalne — .env.example można commitować

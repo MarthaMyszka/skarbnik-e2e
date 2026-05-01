@@ -1,0 +1,62 @@
+name: E2E Tests
+
+# Kiedy pipeline się odpala:
+# - przy każdym push na branch main
+# - przy każdym Pull Request do main
+# - ręcznie z poziomu GitHub (workflow_dispatch)
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Playwright E2E
+    runs-on: ubuntu-latest   # GitHub daje darmową maszynę z Ubuntu
+
+    steps:
+      # Krok 1 — pobierz kod z repo
+      - name: Checkout kodu
+        uses: actions/checkout@v4
+
+      # Krok 2 — zainstaluj Node.js (ta sama wersja co lokalnie)
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      # Krok 3 — zainstaluj zależności (Playwright, TypeScript, dotenv)
+      - name: Instalacja zależności
+        run: npm ci
+
+      # Krok 4 — zainstaluj przeglądarkę Chromium
+      - name: Instalacja przeglądarki
+        run: npx playwright install chromium --with-deps
+
+      # Krok 5 — uruchom testy
+      # ENV=ci → Playwright czyta .env.ci → BASE_URL = GitHub Pages
+      - name: Uruchom testy E2E
+        run: ENV=ci npm test
+
+      # Krok 6 — zapisz raport HTML jako artefakt
+      # Artefakt = plik który możesz pobrać z GitHuba po zakończeniu pipeline
+      # Dostępny przez 30 dni
+      - name: Zapisz raport testów
+        uses: actions/upload-artifact@v4
+        if: always()   # zapisuj raport nawet gdy testy padną
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30
+
+      # Krok 7 — zapisz screenshoty i video z błędów (tylko gdy coś padnie)
+      - name: Zapisz artefakty błędów
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 7
